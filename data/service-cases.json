@@ -145,11 +145,11 @@
   {
     "id": "SVC-CASE-019",
     "case": "[경계] firstName 앞뒤 공백",
-    "purpose": "앞뒤 공백이 있는 이름이 통과하고, 공백을 제거한 값으로 저장·응답되는지 확인",
-    "expectedStatus": 201,
-    "note": "공백 제거는 Restful-booker가 수행. 서비스는 받은 값을 그대로 전달함",
-    "body": {"guest": {"firstName": " InWon ", "lastName": "Case019"}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": "Breakfast"},
-    "expectedBody": {"guest": {"firstName": "InWon", "lastName": "Case019"}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": "Breakfast"}
+    "purpose": "이름에 공백을 허용하지 않으므로, 앞뒤 공백이 있는 이름이 거절되는지 확인",
+    "expectedStatus": 400,
+    "expectedField": "guest.firstName",
+    "knownIssue": "S-1",
+    "body": {"guest": {"firstName": " InWon ", "lastName": "Case019"}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": "Breakfast"}
   },
   {
     "id": "SVC-CASE-020",
@@ -330,5 +330,135 @@
     "expectedStatus": 400,
     "expectedField": "guest.firstName",
     "body": []
+  },
+  {
+    "id": "SVC-CASE-043",
+    "case": "[타입] guest null",
+    "purpose": "guest 객체 자리에 null을 보내면 거절되는지 확인 (누락과 별개)",
+    "expectedStatus": 400,
+    "expectedField": "guest.firstName",
+    "note": "상위 객체가 null이면 첫 하위 필드(guest.firstName)에서 걸림",
+    "body": {"guest": null, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": "Breakfast"}
+  },
+  {
+    "id": "SVC-CASE-044",
+    "case": "[타입] lastName null",
+    "purpose": "lastName에 null을 보내면 거절되는지 확인 (누락과 별개)",
+    "expectedStatus": 400,
+    "expectedField": "guest.lastName",
+    "body": {"guest": {"firstName": "InWon", "lastName": null}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": "Breakfast"}
+  },
+  {
+    "id": "SVC-CASE-045",
+    "case": "[타입] stay null",
+    "purpose": "stay 객체 자리에 null을 보내면 거절되는지 확인 (누락과 별개)",
+    "expectedStatus": 400,
+    "expectedField": "stay.checkIn",
+    "note": "상위 객체가 null이면 첫 하위 필드(stay.checkIn)에서 걸림",
+    "body": {"guest": {"firstName": "InWon", "lastName": "Case045"}, "stay": null, "price": 50000, "deposit": true, "request": "Breakfast"}
+  },
+  {
+    "id": "SVC-CASE-046",
+    "case": "[타입] checkIn null",
+    "purpose": "checkIn에 null을 보내면 거절되는지 확인 (누락과 별개)",
+    "expectedStatus": 400,
+    "expectedField": "stay.checkIn",
+    "body": {"guest": {"firstName": "InWon", "lastName": "Case046"}, "stay": {"checkIn": null, "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": "Breakfast"}
+  },
+  {
+    "id": "SVC-CASE-047",
+    "case": "[타입] checkOut null",
+    "purpose": "checkOut에 null을 보내면 거절되는지 확인 (누락과 별개)",
+    "expectedStatus": 400,
+    "expectedField": "stay.checkOut",
+    "body": {"guest": {"firstName": "InWon", "lastName": "Case047"}, "stay": {"checkIn": "2026-12-01", "checkOut": null}, "price": 50000, "deposit": true, "request": "Breakfast"}
+  },
+  {
+    "id": "SVC-CASE-048",
+    "case": "[타입] price null",
+    "purpose": "price에 null을 보내면 거절되는지 확인 (누락과 별개)",
+    "expectedStatus": 400,
+    "expectedField": "price",
+    "body": {"guest": {"firstName": "InWon", "lastName": "Case048"}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": null, "deposit": true, "request": "Breakfast"}
+  },
+  {
+    "id": "SVC-CASE-049",
+    "case": "[타입] deposit null",
+    "purpose": "deposit에 null을 보내면 false 등으로 바뀌지 않고 거절되는지 확인 (누락과 별개)",
+    "expectedStatus": 400,
+    "expectedField": "deposit",
+    "body": {"guest": {"firstName": "InWon", "lastName": "Case049"}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": null, "request": "Breakfast"}
+  },
+  {
+    "id": "SVC-CASE-050",
+    "case": "[타입] request null",
+    "purpose": "선택 필드 request에 null을 보내면 거절되는지 확인 (누락은 201, null은 값이 있는데 문자열이 아님)",
+    "expectedStatus": 400,
+    "expectedField": "request",
+    "note": "명세 \"있으면 문자열\": null은 있는 값으로 봄",
+    "body": {"guest": {"firstName": "InWon", "lastName": "Case050"}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": null}
+  },
+  {
+    "id": "SVC-CASE-051",
+    "case": "[형식] body null",
+    "purpose": "body로 JSON null을 보내면 body 없음과 같이 검증 오류(field body)로 거절되는지 확인",
+    "expectedStatus": 400,
+    "expectedField": "body",
+    "note": "body 없음(SVC-CASE-041)과 같은 결정: VALIDATION_ERROR + field \"body\"",
+    "body": null
+  },
+  {
+    "id": "SVC-CASE-052",
+    "case": "[경계] firstName 앞 공백만",
+    "purpose": "앞에만 공백이 있는 이름이 거절되는지 확인",
+    "expectedStatus": 400,
+    "expectedField": "guest.firstName",
+    "knownIssue": "S-1",
+    "body": {"guest": {"firstName": " InWon", "lastName": "Case052"}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": "Breakfast"}
+  },
+  {
+    "id": "SVC-CASE-053",
+    "case": "[경계] firstName 뒤 공백만",
+    "purpose": "뒤에만 공백이 있는 이름이 거절되는지 확인",
+    "expectedStatus": 400,
+    "expectedField": "guest.firstName",
+    "knownIssue": "S-1",
+    "body": {"guest": {"firstName": "InWon ", "lastName": "Case053"}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": "Breakfast"}
+  },
+  {
+    "id": "SVC-CASE-054",
+    "case": "[경계] firstName 중간 공백",
+    "purpose": "중간에 공백이 있는 이름(실제로 쓰이는 형태 포함)도 거절되는지 확인",
+    "expectedStatus": 400,
+    "expectedField": "guest.firstName",
+    "knownIssue": "S-1",
+    "body": {"guest": {"firstName": "In Won", "lastName": "Case054"}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": "Breakfast"}
+  },
+  {
+    "id": "SVC-CASE-055",
+    "case": "[경계] lastName 앞뒤 공백",
+    "purpose": "앞뒤 공백이 있는 성이 거절되는지 확인",
+    "expectedStatus": 400,
+    "expectedField": "guest.lastName",
+    "knownIssue": "S-1",
+    "body": {"guest": {"firstName": "InWon", "lastName": " Kim "}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": "Breakfast"}
+  },
+  {
+    "id": "SVC-CASE-056",
+    "case": "[경계] lastName 중간 공백",
+    "purpose": "중간에 공백이 있는 성(실제 성 Van Dyke 형태)도 거절되는지 확인",
+    "expectedStatus": 400,
+    "expectedField": "guest.lastName",
+    "knownIssue": "S-1",
+    "body": {"guest": {"firstName": "InWon", "lastName": "Van Dyke"}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": "Breakfast"}
+  },
+  {
+    "id": "SVC-CASE-057",
+    "case": "[경계] firstName 탭 문자 포함",
+    "purpose": "스페이스가 아닌 공백 문자(탭)가 들어간 이름도 거절되는지 확인",
+    "expectedStatus": 400,
+    "expectedField": "guest.firstName",
+    "knownIssue": "S-1",
+    "body": {"guest": {"firstName": "In\tWon", "lastName": "Case057"}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": "Breakfast"}
   }
 ]

@@ -26,5 +26,6 @@
   {"id": "P-11", "api": "PATCH /booking/{id}", "summary": "firstname에 null이 저장됨", "cases": "BKG-PATCH-030", "severity": "상", "status": "Open"},
   {"id": "P-12", "api": "PATCH /booking/{id}", "summary": "빈 firstname이 저장됨 (빈 이름 불허 결정)", "cases": "BKG-PATCH-031", "severity": "중", "status": "Open"},
   {"id": "P-13", "api": "PATCH /booking/{id}", "summary": "depositpaid 문자열을 truthy 규칙으로 변환해 저장. \"false\"도 true로 저장 (의미 반전)", "cases": "BKG-PATCH-014, 015, 038", "severity": "상", "status": "Open"},
-  {"id": "P-14", "api": "PATCH /booking/{id}", "summary": "수정할 필드가 없는 요청도 200 반환", "cases": "BKG-PATCH-029, 032, 033", "severity": "하", "status": "Open"}
+  {"id": "P-14", "api": "PATCH /booking/{id}", "summary": "수정할 필드가 없는 요청도 200 반환", "cases": "BKG-PATCH-029, 032, 033", "severity": "하", "status": "Open"},
+  {"id": "S-1", "api": "POST /reservations (reservation-service)", "summary": "이름에 공백이 있어도 거절하지 않음 (명세: 공백 불허)", "cases": "SVC-CASE-019, 052~057", "severity": "중", "status": "Open"}
 ]

@@ -40,7 +40,7 @@ api-test-restful-booker/
  ├─ data/                                        # 케이스 원본 (id, case, purpose, expectedStatus, knownIssue, note, body)
  │   ├─ booking-cases.json                       # POST 데이터 기반 테스트 입력값 (16행)
  │   ├─ patch-cases.json                         # PATCH 데이터 기반 테스트 입력값 (37행)
- │   ├─ service-cases.json                       # reservation-service 입력 검증 케이스 (42행, 09 폴더용)
+ │   ├─ service-cases.json                       # reservation-service 입력 검증 케이스 (57행, 09 폴더용)
  │   ├─ regression-known-issues.json             # regression의 알려진 결함 태그 목록
  │   └─ defects.json                             # 결함 목록 (테스트 케이스 문서의 결함목록 시트 원본)
  ├─ env/
@@ -313,13 +313,13 @@ reservation-service의 입력 검증을 06·07과 같은 데이터 기반 구조
 | --- | --- |
 | `expectedField` | 400 행에서 응답의 `field`가 가리켜야 할 필드. **비어 있으면 응답에 `field`가 없어야 함** (JSON 아님 = `INVALID_JSON`) |
 | `rawBody` | body를 JSON으로 만들지 않고 글자 그대로 보냄. JSON이 아닌 값(`guest=InWon`)과 body 없음(`""`)에 사용. 없으면 `body`를 `JSON.stringify`해서 보냄 |
-| `expectedBody` | 201 행에서 서비스 응답과 예약 API 저장값의 기대값. 저장 과정에서 값이 바뀌는 것이 정상인 행에만 둠(SVC-CASE-019 이름 앞뒤 공백 제거). 없으면 보낸 `body`가 기대값 |
+| `expectedBody` | 201 행에서 서비스 응답과 예약 API 저장값의 기대값. 저장 과정에서 값이 바뀌는 것이 정상인 행에만 둠. 없으면 보낸 `body`가 기대값. 현재 사용하는 행은 없음(019가 공백 불허로 바뀌며 제거) |
 
 - 서비스는 검증 규칙을 위에서부터 확인해 **처음 걸린 오류 하나만** 알려 주므로, `expectedField`도 그 순서대로 정합니다. `guest`, `stay`처럼 상위 객체가 없으면 첫 하위 필드(`guest.firstName`, `stay.checkIn`)에서 걸립니다.
 - 오류 종류(`error`) 칸은 두지 않았습니다. 상태 코드와 `field`의 유무로 `VALIDATION_ERROR`와 `INVALID_JSON`이 구분됩니다.
 - `lastName`을 `Case001`~처럼 케이스마다 다르게 두어, 예약 API에 저장된 예약이 어느 케이스에서 생겼는지 추적합니다.
 
-### 케이스 (42행)
+### 케이스 (57행)
 
 기대값의 근거는 reservation-service README의 "검증 규칙"과 "오류 응답"입니다.
 
@@ -327,26 +327,32 @@ reservation-service의 입력 검증을 06·07과 같은 데이터 기반 구조
 | --- | --- | --- | --- |
 | 정상 대조군 | 1 | 모든 필드 정상 (중계 기록 1건 증명) | 201 |
 | 필드 누락 | 10 | 필수 8개(`guest`, `guest.firstName`, `guest.lastName`, `stay`, `stay.checkIn`, `stay.checkOut`, `price`, `deposit`) 하나씩 400, 선택 필드 `request` 누락 201, 모든 필드 누락(`{}`) 400 | 400 / 201 |
-| 이름 | 8 | 1글자 201, 앞뒤 공백 201(공백을 제거한 값으로 저장·응답), 빈 문자열·공백만·숫자·null·guest가 문자열 400, lastName 빈 문자열 400 | 201 / 400 |
-| 숙박 기간·날짜 | 9 | 1박·윤년 2월 29일 201, 0박·날짜 역전·평년 2월 29일·`2026/12/01`·13월·빈 문자열·숫자 400 | 201 / 400 |
-| 가격 | 4 | 0 201, -1·소수·숫자 문자열 400 | 201 / 400 |
-| deposit | 4 | `false` 201, `"true"`·`"false"`·`0` 400 | 201 / 400 |
-| request | 2 | 빈 문자열 201, 숫자 400 | 201 / 400 |
+| 이름 | 10 | 1글자 201, 빈 문자열·공백만·숫자·null·guest가 문자열·guest null 400, lastName 빈 문자열·null 400 | 201 / 400 |
+| 이름 공백 | 7 | firstName 앞뒤·앞만·뒤만·중간(`"In Won"`)·탭, lastName 앞뒤·중간(`"Van Dyke"`) 공백 400 (S-1) | 400 |
+| 숙박 기간·날짜 | 12 | 1박·윤년 2월 29일 201, 0박·날짜 역전·평년 2월 29일·`2026/12/01`·13월·빈 문자열·숫자 400, stay·checkIn·checkOut null 400 | 201 / 400 |
+| 가격 | 5 | 0 201, -1·소수·숫자 문자열·null 400 | 201 / 400 |
+| deposit | 5 | `false` 201, `"true"`·`"false"`·`0`·`null` 400 | 201 / 400 |
+| request | 3 | 빈 문자열 201, 숫자·`null` 400 (누락은 201) | 201 / 400 |
 | 검증 순서 | 1 | price와 deposit이 함께 틀리면 앞인 `price`만 알려 줌 | 400 |
-| 요청 형식 | 3 | JSON 아님 `INVALID_JSON`(field 없음), body 없음 `VALIDATION_ERROR` + field `body`, JSON 배열 `guest.firstName` | 400 |
+| 요청 형식 | 4 | JSON 아님 `INVALID_JSON`(field 없음), body 없음·body `null` `VALIDATION_ERROR` + field `body`, JSON 배열 `guest.firstName` | 400 |
 
-- 누락과 빈 값(`""`)은 별개 케이스로 둡니다. 서비스 안에서 다른 조건으로 걸릴 수 있기 때문입니다.
-- 공백만 있는 이름(400)과 앞뒤 공백 이름(201)을 함께 두어, "비어 있지 않은 문자열"의 판단 기준과 저장 결과를 모두 확인합니다.
+- 누락, 빈 값(`""`), `null`은 별개 케이스로 둡니다. 서비스 안에서 다른 조건으로 걸릴 수 있기 때문입니다. 필수 필드 8개와 선택 필드 `request`, body 전체에 각각 `null` 케이스를 둡니다.
+- 선택 필드 `request`는 누락하면 201이지만 `null`은 400입니다. 명세의 "있으면 문자열"에서 `null`은 있는 값으로 보기 때문입니다.
+- 이름 규칙은 **공백 없는 비어 있지 않은 문자열**입니다. 공백의 위치(앞, 뒤, 앞뒤, 중간)와 종류(스페이스, 탭)를 나눠 각각 거절되는지 확인합니다. 공백만 있는 이름(SVC-CASE-014)은 빈 이름으로 이미 거절됩니다.
 
-명세에 없던 두 동작은 실행 결과를 보고 **현재 동작을 정상으로 정했습니다.** reservation-service README에도 같은 내용을 보완할 예정입니다.
+명세에 없던 두 동작은 실행 결과를 보고 기대값을 정했습니다. reservation-service README에도 같은 내용을 보완할 예정입니다.
 
 | 케이스 | 동작 | 결정 |
 | --- | --- | --- |
-| SVC-CASE-019 앞뒤 공백 이름 | 서비스는 `" InWon "`을 그대로 전달하고, Restful-booker가 공백을 제거해 `"InWon"`으로 저장. 서비스 응답도 `"InWon"` | 정상. 저장값과 응답의 기대값을 공백을 제거한 값(`expectedBody`)으로 둠 |
 | SVC-CASE-041 body 없음 | 400 `VALIDATION_ERROR` + `field: "body"` (`INVALID_JSON`이 아님) | 400으로 거절하면 정상. 명세를 구현에 맞춤 |
+| SVC-CASE-019 앞뒤 공백 이름 | 서비스는 `" InWon "`을 받아 그대로 전달하고, Restful-booker가 공백을 제거해 `"InWon"`으로 저장 | 처음에는 정상으로 정했다가, **이름에 공백을 허용하지 않기로** 바꿔 400을 기대함 (S-1) |
 
-- 019는 중계 기록에 서비스가 보낸 body(`" InWon "`)가 남아 있어, 공백을 지운 곳이 서비스가 아니라 Restful-booker라는 것을 구분할 수 있었습니다.
-- 처음에는 두 케이스를 서비스 결함(S-1, S-2)으로 등록했다가, 위 결정에 따라 결함 목록에서 제외했습니다.
+**이름 공백 정책의 변경 이력**
+
+1. 처음에는 019를 서비스 결함으로 등록했다가(공백을 정규화하지 않고 전달), 공백 제거를 Restful-booker가 하는 정상 동작으로 보고 기대값을 공백을 제거한 값(`expectedBody`)으로 바꿨습니다. 중계 기록에 서비스가 보낸 body(`" InWon "`)가 남아 있어, 공백을 지운 곳이 서비스가 아니라 Restful-booker라는 것을 구분할 수 있었습니다.
+2. 이후 **이름(`guest.firstName`, `guest.lastName`)에는 공백을 허용하지 않기로** 결정했습니다. 앞뒤 공백뿐 아니라 중간 공백, 탭도 400(`VALIDATION_ERROR`, 해당 field)이 기대값입니다. 그래서 019를 400으로 바꾸고, 공백 위치와 종류별 케이스 6개(052~057)를 추가했습니다.
+3. 이 결정으로 **공백이 들어간 실제 이름도 거절됩니다.** `"In Won"`처럼 띄어 쓴 이름, `"Van Dyke"` 같은 성도 400입니다(054, 056). 이 영향을 알고 정한 정책이라는 것을 기록해 둡니다.
+4. 현재 서비스는 공백이 있는 이름을 받아 주므로 7행 모두 실패하며, 결함 S-1로 관리합니다(KNOWN_FAIL). 실패할 때 서비스가 예약을 만들어 버리므로, 이 행들은 정리 요청이 생성된 예약을 지웁니다.
 
 ### 실행
 
@@ -416,7 +422,7 @@ npm run test:service-cases
 
 데이터 기반 테스트는 기대값을 명세 기준으로 작성하기 때문에, 결함이 고쳐지기 전까지 늘 실패합니다. 그대로 두면 CI가 항상 빨간색이라 **새로 생긴 실패를 알아챌 수 없습니다.** 그래서 실패를 알려진 결함과 새 실패로 나눠 판정합니다.
 
-1. 데이터 파일의 실패 행에 `knownIssue`로 결함 ID를 적습니다. (POST 10행, PATCH 24행) regression은 `data/regression-known-issues.json`에 결함 태그(`[Bug-1]` 등) 5개를 등록하고, 테스트 이름의 태그로 판정합니다.
+1. 데이터 파일의 실패 행에 `knownIssue`로 결함 ID를 적습니다. (POST 10행, PATCH 24행, 서비스 케이스 7행) regression은 `data/regression-known-issues.json`에 결함 태그(`[Bug-1]` 등) 5개를 등록하고, 테스트 이름의 태그로 판정합니다.
 2. Newman은 `--suppress-exit-code`로 끝까지 실행하고, 결과를 JSON(`reports/*.json`)으로 저장합니다.
 3. `scripts/check-known-issues.js`가 JSON 리포트와 데이터 파일을 행 단위로 비교해 분류합니다.
 4. NEW_FAIL·SETUP_FAIL이 있으면 **그 부분만 한 번 더 실행**해서, 일시적인 환경 문제인지 확인합니다(아래 "실패 재실행").
@@ -653,7 +659,7 @@ npm run test:service-cases
 | data | 16 (iterations 16) | 31 | 12 | PASS 6, KNOWN_FAIL 10, NEW_FAIL 0 (POST-007, 015는 스키마 위반 포함) |
 | data-patch | 185 (iterations 37) | 370 | 66 | PASS 13, KNOWN_FAIL 24, NEW_FAIL 0 (스키마 위반 12행 × PATCH·재조회 2곳 포함) |
 | service | 4 | 16 | 0 | 모두 통과 (로컬 구성: 예약 API + reservation-service). ① 3, ② 8, ③ 3, ④ 2 |
-| service-cases | 144 (iterations 42) | 300 | 0 | PASS 42, NEW_FAIL 0. 400 행 33개 모두 예약 API 호출 0건, 201 행 9개 모두 호출 1건 + 교차 검증 |
+| service-cases | 194 (iterations 57) | 379 | 18 | PASS 50, KNOWN_FAIL 7 (S-1 이름 공백), NEW_FAIL 0. S-1 7행을 뺀 400 행 41개 모두 예약 API 호출 0건, 201 행 9개 모두 호출 1건 + 교차 검증 |
 
 regression의 실패 5건은 모두 **알려진 결함에 대한 회귀 테스트**입니다(Bug-1, 4, 8, 9, 11). 통과하는 7건은 Setup의 토큰 발급·예약 생성과 각 스키마 검증, `[Bug-1] 로그인 실패 시 토큰 없음`, CleanUp의 삭제와 삭제 후 조회입니다.
 결함이 수정되면 해당 테스트가 PASS로 바뀌고, 다시 FAIL이 되면 결함이 재발한 것으로 판단합니다.
@@ -708,6 +714,14 @@ data-patch는 요청·스크립트 오류 없이 37행이 모두 실행됩니다
 - **P-13**: 처음에는 원본이 `true`라 "문자열을 무시한다"와 "truthy로 변환한다"가 구분되지 않았습니다. 07 예약 생성 원본을 `false`로 바꾸자 `"false"`가 true로 저장되는 것이 드러나, 정책 질문이 아니라 결함(POST의 D-2와 같은 유형)으로 확정했습니다. 값이 두 개뿐인 필드는 원본도 양쪽 값으로 테스트해야 합니다. 숫자 `0`은 false로 변환됩니다(P-7).
 - **P-14**: 수정할 필드가 하나도 없는 요청도 성공으로 응답합니다.
 
+### reservation-service에서 발견한 결함 (09)
+
+| 번호 | 입력 | 기대 | 실제 | 심각도 |
+| --- | --- | --- | --- | --- |
+| S-1 | 이름에 공백 (앞뒤·앞·뒤·중간·탭, firstName·lastName) | 400 `VALIDATION_ERROR`, 해당 field | 201, 예약 API를 호출해 예약 생성. 앞뒤 공백은 Restful-booker가 제거해 저장(`" Kim "`→`"Kim"`), 중간 공백과 탭은 그대로 저장(`"In Won"`, `"In\tWon"`) | 중 |
+
+- 명세(이름에 공백 불허)와 달리 서비스가 공백이 있는 이름을 검증하지 않습니다. 공백만 있는 이름은 빈 이름으로 거절되므로, "비어 있지 않은지"만 확인하고 공백 포함 여부는 확인하지 않는 것으로 보입니다.
+
 **추가 관찰**
 
 - 삭제 성공 응답이 `201 Created`로 반환됨 (삭제에 대해 "생성됨"을 의미하는 코드)
@@ -757,7 +771,7 @@ data-patch는 요청·스크립트 오류 없이 37행이 모두 실행됩니다
 - [x] 서버 간 통신 테스트 구성: 테스트 대상 reservation-service(별도 레포), 로컬 구성용 Environment, 서비스 응답 스키마, 생성·교차 검증·조회 요청
 - [x] 08 ② 교차 검증: 필드 매핑 7개를 표 하나로 정의해 비교 로그와 필드별 테스트 생성, 선택 필드(`request`)는 보낸 경우와 안 보낸 경우 모두 확인
 - [x] 08 ③ 고유값 검색으로 생성한 예약 찾기 (포함 여부와 건수), 고유값이 저장되지 않으면 0건인지 확인
-- [x] 09 서비스 케이스 테스트: 필수 값 누락, 경계값·동등 분할, 타입 오류, 요청 형식 42행을 데이터 기반으로 실행
+- [x] 09 서비스 케이스 테스트: 필수 값 누락, 경계값·동등 분할, 타입 오류, 요청 형식, 필드별 `null`, 이름 공백 57행을 데이터 기반으로 실행
 - [x] 호출을 기록하는 중계 서버(`mocks/booking-relay.js`)로 거절 케이스(400)의 예약 API 미호출 확인 (고유값 검색 대신, 모든 케이스를 같은 방법으로)
 - [ ] 중계 서버로 예약 API 오류 처리(502·503·504) 확인
 - [ ] CI에서 예약 API와 reservation-service를 띄워 08·09 폴더 실행
