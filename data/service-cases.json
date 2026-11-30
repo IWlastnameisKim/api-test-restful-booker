@@ -148,7 +148,6 @@
     "purpose": "이름에 공백을 허용하지 않으므로, 앞뒤 공백이 있는 이름이 거절되는지 확인",
     "expectedStatus": 400,
     "expectedField": "guest.firstName",
-    "knownIssue": "S-1",
     "body": {"guest": {"firstName": " InWon ", "lastName": "Case019"}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": "Breakfast"}
   },
   {
@@ -413,7 +412,6 @@
     "purpose": "앞에만 공백이 있는 이름이 거절되는지 확인",
     "expectedStatus": 400,
     "expectedField": "guest.firstName",
-    "knownIssue": "S-1",
     "body": {"guest": {"firstName": " InWon", "lastName": "Case052"}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": "Breakfast"}
   },
   {
@@ -422,7 +420,6 @@
     "purpose": "뒤에만 공백이 있는 이름이 거절되는지 확인",
     "expectedStatus": 400,
     "expectedField": "guest.firstName",
-    "knownIssue": "S-1",
     "body": {"guest": {"firstName": "InWon ", "lastName": "Case053"}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": "Breakfast"}
   },
   {
@@ -431,7 +428,6 @@
     "purpose": "중간에 공백이 있는 이름(실제로 쓰이는 형태 포함)도 거절되는지 확인",
     "expectedStatus": 400,
     "expectedField": "guest.firstName",
-    "knownIssue": "S-1",
     "body": {"guest": {"firstName": "In Won", "lastName": "Case054"}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": "Breakfast"}
   },
   {
@@ -440,7 +436,6 @@
     "purpose": "앞뒤 공백이 있는 성이 거절되는지 확인",
     "expectedStatus": 400,
     "expectedField": "guest.lastName",
-    "knownIssue": "S-1",
     "body": {"guest": {"firstName": "InWon", "lastName": " Kim "}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": "Breakfast"}
   },
   {
@@ -449,7 +444,6 @@
     "purpose": "중간에 공백이 있는 성(실제 성 Van Dyke 형태)도 거절되는지 확인",
     "expectedStatus": 400,
     "expectedField": "guest.lastName",
-    "knownIssue": "S-1",
     "body": {"guest": {"firstName": "InWon", "lastName": "Van Dyke"}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": "Breakfast"}
   },
   {
@@ -458,7 +452,6 @@
     "purpose": "스페이스가 아닌 공백 문자(탭)가 들어간 이름도 거절되는지 확인",
     "expectedStatus": 400,
     "expectedField": "guest.firstName",
-    "knownIssue": "S-1",
     "body": {"guest": {"firstName": "In\tWon", "lastName": "Case057"}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": "Breakfast"}
   }
 ]

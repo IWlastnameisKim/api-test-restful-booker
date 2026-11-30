@@ -117,10 +117,10 @@ Postman 계정에 예전 컬렉션이 동기화돼 있으면, Export한 파일�
 - 요청 형식 케이스의 기대값(작성자 결정, 명세를 구현에 맞춤): JSON 문법 오류는 400 `INVALID_JSON`(field 없음), body 없음은 400 `VALIDATION_ERROR` + field `body`, JSON 배열(`[]`)은 400 `VALIDATION_ERROR` + 첫 필드 `guest.firstName`. 400으로 거절하면 정상입니다.
 - 이름 규칙은 공백 없는 비어 있지 않은 문자열입니다(작성자 결정). `guest.firstName`, `guest.lastName`에 앞뒤·중간 공백이나 탭이 있으면 400(`VALIDATION_ERROR`, 해당 field)이 기대값입니다. 공백이 들어간 실제 이름(`"In Won"`, `"Van Dyke"`)도 거절되는 것을 알고 정한 정책입니다.
   - 이력: 처음에는 앞뒤 공백을 Restful-booker가 제거해 저장하는 것을 정상으로 봤다가(`expectedBody`로 공백 제거 값을 기대), 이름에 공백을 허용하지 않기로 바꿨습니다.
-  - 현재 서비스는 공백이 있는 이름을 받아 주므로 해당 7행(SVC-CASE-019, 052~057)은 결함 S-1(심각도 중)로 KNOWN_FAIL입니다.
+  - 해당 7행(SVC-CASE-019, 052~057)은 서비스가 공백 있는 이름을 받아 주던 결함 S-1(심각도 중)로 관리했고, 서비스 수정 후 `knownIssue`를 지우고 S-1을 Fixed로 바꿨습니다. 지금은 일반 케이스로 회귀를 감시합니다.
 - 저장 과정에서 값이 바뀌는 것이 정상인 행은 데이터에 `expectedBody`(응답·저장값의 기대값)를 두고, 없으면 보낸 `body`가 기대값입니다. 현재 사용하는 행은 없습니다.
 - `rawBody`가 있는 행은 body를 글자 그대로 보냅니다(JSON 아님, body 없음). 없으면 `body`를 `JSON.stringify`합니다.
-- 서비스 결함 ID는 `S-n`을 씁니다. 현재 S-1(이름 공백 불허 미검증)이 있습니다.
+- 서비스 결함 ID는 `S-n`을 씁니다. S-1(이름 공백 불허 미검증)은 Fixed이고, 현재 열린 서비스 결함은 없습니다. 고쳐진 결함도 `defects.json`에서 지우지 않고 status만 바꿔 이력으로 남깁니다.
 
 ## 진행 상황
 
