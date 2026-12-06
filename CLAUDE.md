@@ -45,7 +45,10 @@ npm run docs:testcase        # 테스트 케이스 문서 생성 (test:data, tes
 
 - Newman은 전역 설치하지 않습니다. `npx newman` 또는 `npm run`으로 실행합니다.
 - 대상 서버를 한 번만 바꿀 때: `npx newman run ... --env-var baseUrl=http://localhost:3001`. `npm run test:xxx -- --env-var ...`는 쓰지 않습니다. 모든 스크립트가 `newman ... && node scripts/check-known-issues.js ...` 형태라 `--` 뒤의 값이 Newman이 아니라 node 명령에 붙습니다.
-- CI(GitHub Actions)는 smoke, regression, data, data-patch를 공용 서버로 실행합니다. 08~10은 로컬 서버가 여러 개 필요해서 CI에 없습니다.
+- CI(GitHub Actions)
+  - `api-test.yml`: smoke, regression, data, data-patch를 공용 서버로 실행합니다.
+  - `service-tests.yml`: 서버 4개(3001, 3002, 3101, 3102)를 띄워 08 → 09 → 10을 실행합니다. 테스트 레포 push·수동 실행과 reservation-service 레포 push(`workflow_call`, `service_ref`에 서비스 커밋)에서 실행됩니다. Secret `BOOKING_API_PASSWORD`는 두 레포 모두에 등록해야 합니다.
+  - CI에는 `.env`가 없어 서비스는 환경변수를 직접 넣어 `node server.js`로 띄웁니다. 서버 실행 방법을 바꾸면 workflow도 함께 고칩니다.
 
 ## 반드시 지킬 것
 
@@ -135,4 +138,4 @@ Postman 계정에 예전 컬렉션이 동기화돼 있으면, Export한 파일�
 
 ## 진행 상황
 
-README의 "향후 계획"이 기준입니다. 08 ①②③④, 09 서비스 케이스(60행), 10 예약 API 장애(4케이스)는 완료했습니다. 다음은 CI 실행이고, 10에서 확인하지 않은 오류 응답(README 10 섹션 표)은 필요하면 케이스를 추가합니다.
+README의 "향후 계획"이 기준입니다. 08 ①②③④, 09 서비스 케이스(60행), 10 예약 API 장애(4케이스)는 완료했습니다. 08·09·10의 CI 실행(`service-tests.yml`, 두 레포 push)도 구성했습니다. 10에서 확인하지 않은 오류 응답(README 10 섹션 표)은 필요하면 케이스를 추가합니다.

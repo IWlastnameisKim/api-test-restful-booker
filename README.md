@@ -33,7 +33,8 @@ Postman과 Newman으로 구성한 REST API 테스트 프로젝트입니다.
 api-test-restful-booker/
  ├─ .github/
  │   ├─ workflows/
- │   │   └─ api-test.yml                         # CI: smoke / regression / data / data-patch job
+ │   │   ├─ api-test.yml                         # CI: smoke / regression / data / data-patch job (공용 서버)
+ │   │   └─ service-tests.yml                    # CI: 08·09·10 (로컬 서버 4개, 서비스 레포 push에서도 실행)
  │   └─ dependabot.yml                           # 의존성 업데이트 설정
  ├─ collections/
  │   └─ Restful-booker.postman_collection.json   # 요청과 테스트 스크립트
@@ -85,9 +86,9 @@ api-test-restful-booker/
 | regression | 01-Setup, 03-Regression, 04-CleanUp, 05-Regression-Delete | 알려진 결함 추적 | 새 실패만 파이프라인 실패 (알려진 결함은 `data/regression-known-issues.json` 기준) |
 | data | 06-Data-Driven + `data/booking-cases.json` | 생성 입력값 검증 케이스 반복 | 새 실패만 파이프라인 실패 (알려진 결함은 기록) |
 | data-patch | 07-Data-Driven-Patch + `data/patch-cases.json` | 부분 수정 입력값 검증과 저장 결과 확인 | 새 실패만 파이프라인 실패 (알려진 결함은 기록) |
-| service | 08-Service-Chain | 서버 간 통신 정상 흐름 (로컬 구성) | 새 실패가 있으면 실패. CI 미포함 |
-| service-cases | 09-Service-Cases + `data/service-cases.json` | 서비스 입력 검증과 예약 API 호출 여부 (로컬 구성 + 중계 서버) | 새 실패만 실패 (알려진 결함은 기록). CI 미포함 |
-| service-faults | 10-Booking-API-Faults | 예약 API 장애 시 서비스의 오류 응답 (로컬 구성 + 중계 서버, 서비스 제한 시간 1초) | 새 실패가 있으면 실패. CI 미포함 |
+| service | 08-Service-Chain | 서버 간 통신 정상 흐름 (로컬 구성) | 새 실패가 있으면 실패. CI: `service-tests.yml` |
+| service-cases | 09-Service-Cases + `data/service-cases.json` | 서비스 입력 검증과 예약 API 호출 여부 (로컬 구성 + 중계 서버) | 새 실패만 실패 (알려진 결함은 기록). CI: `service-tests.yml` |
+| service-faults | 10-Booking-API-Faults | 예약 API 장애 시 서비스의 오류 응답 (로컬 구성 + 중계 서버, 서비스 제한 시간 1초) | 새 실패가 있으면 실패. CI: `service-tests.yml` |
 
 ## 데이터 기반 테스트: 예약 생성 (06)
 
@@ -257,7 +258,7 @@ BKG-PATCH-020(가격 -990)은 음수 분할에서 경계값(-1)과 중복이라 
 
 ### 실행
 
-예약 API와 reservation-service를 먼저 띄운 뒤 실행합니다. 이 폴더는 두 서버가 필요해서 아직 CI에 넣지 않았습니다.
+예약 API와 reservation-service를 먼저 띄운 뒤 실행합니다. CI에서는 `service-tests.yml`이 서버를 띄워 09·10과 함께 실행합니다.
 
 ```bash
 # 터미널 1: 예약 API
@@ -729,6 +730,8 @@ npm run test:service-faults
 
 ## CI (GitHub Actions)
 
+### 공용 서버 테스트 (01~07): `api-test.yml`
+
 `main`에 push하거나 Actions 탭에서 수동 실행(`workflow_dispatch`)하면 `.github/workflows/api-test.yml`이 네 job을 병렬로 실행합니다.
 
 | job | 실행 | 설정 |
@@ -742,6 +745,46 @@ npm run test:service-faults
 - 재실행으로 통과한 실패(RETRY_OK)는 job을 실패시키지 않고, 실행 화면에 노란 경고로 표시됩니다.
 - `npm ci`와 `package-lock.json`으로 로컬과 CI가 같은 버전으로 실행되며, `setup-node`의 `cache: npm`으로 설치 시간을 줄입니다.
 - 버전은 고정하고, 업데이트는 Dependabot PR로 받아 CI 통과를 확인한 뒤 반영합니다.
+
+### 서비스 테스트 (08·09·10): `service-tests.yml`
+
+08·09·10은 로컬 서버 4개가 필요해서 별도 workflow(`.github/workflows/service-tests.yml`)가 한 job에서 서버를 띄우고 순서대로 실행합니다. `api-test.yml`과 따로 동작합니다.
+
+**두 레포 어느 쪽에 push해도 실행됩니다.**
+
+```
+테스트 레포 (api-test-restful-booker)                  서비스 레포 (reservation-service)
+  push(main) · 수동 실행                                  push(main)
+        │                                                    │
+        ▼                                                    ▼
+  service-tests.yml  ◀──── workflow_call ────  service-tests.yml
+  (서비스는 main으로 테스트)                     uses: IWlastnameisKim/api-test-restful-booker/
+                                                       .github/workflows/service-tests.yml@main
+                                                 with: service_ref = 방금 push한 커밋(github.sha)
+                                                 secrets: inherit
+```
+
+- **재사용 workflow**: 테스트 레포의 `service-tests.yml`이 `push`(main), `workflow_dispatch`, `workflow_call` 세 가지로 실행됩니다. `workflow_call` 입력 `service_ref`(기본 `main`)로 테스트할 서비스 커밋을 받습니다.
+- **테스트 레포 커밋**: 테스트 레포에서 실행되면 그 커밋을, 서비스 레포에서 불리면 `main`을 받습니다. `actions/checkout`의 기본값은 부른 쪽 레포라서 `repository`를 명시했습니다.
+- **Restful-booker는 최신**: `mwinteringham/restful-booker`의 기본 브랜치를 받습니다. 원본이 바뀌면 결과가 달라질 수 있습니다.
+
+| 순서 | 단계 | 내용 |
+| --- | --- | --- |
+| 1 | 코드 받기 | 테스트 레포(작업 폴더), reservation-service(`service_ref`)와 Restful-booker를 `_servers/` 아래에 받음 |
+| 2 | 서버 실행 | Restful-booker 3001, 서비스 3002(→3001, 제한 시간 5000ms), 중계 서버 3101(→3001), 서비스 3102(→3101, 제한 시간 1000ms). 출력은 `logs/*.log`. CI에는 `.env`가 없어 서비스는 환경변수를 직접 넣고 `node server.js`로 실행 |
+| 3 | 응답 대기 | 네 서버가 응답할 때까지 1초 간격으로 확인. 30초 안에 안 뜨면 서버 로그를 출력하고 실패 |
+| 4 | 테스트 | `test:service` → `test:service-cases` → `test:service-faults`. 앞이 실패해도 뒤는 실행(서버가 떴을 때만), 하나라도 실패하면 job 실패 |
+| 5 | 업로드 | `reports/service*.html`·`.json`과 서버 로그 4개를 Artifact `service-tests-report`로 업로드 (실패해도 업로드) |
+
+**Secret 등록 (두 레포 모두)**
+
+서비스가 예약을 삭제할 때 쓰는 비밀번호(`BOOKING_API_PASSWORD`, Restful-booker 연습 계정 `admin`의 비밀번호)를 Secret으로 받습니다. 테스트 레포에 push하면 테스트 레포의 Secret을, 서비스 레포에 push하면 `secrets: inherit`로 서비스 레포의 Secret을 쓰므로 **두 레포 모두에 등록**합니다.
+
+1. 레포의 **Settings → Secrets and variables → Actions**
+2. **New repository secret**
+3. Name `BOOKING_API_PASSWORD`, Secret에 비밀번호 입력 → **Add secret**
+
+Secret이 없으면 서비스가 설정 오류로 시작하지 않아 "서버 응답 대기"에서 실패하고, 로그에 `BOOKING_API_PASSWORD: 값이 없음`이 출력됩니다.
 
 ## 실행 결과
 
@@ -870,4 +913,4 @@ data-patch는 요청·스크립트 오류 없이 37행이 모두 실행됩니다
 - [x] 호출을 기록하는 중계 서버(`mocks/booking-relay.js`)로 거절 케이스(400)의 예약 API 미호출 확인 (고유값 검색 대신, 모든 케이스를 같은 방법으로)
 - [x] 중계 서버로 예약 API 오류 처리(502·503·504) 확인: 장애 걸기(`/_relay/fault`)로 500 응답, 연결 끊김, 지연 4케이스 (10)
 - [ ] 확인하지 않은 오류 응답: 예약 API의 503 응답, 200 + HTML, 토큰 없는 인증 응답, 조회·삭제 호출의 장애
-- [ ] CI에서 예약 API와 reservation-service를 띄워 08·09·10 폴더 실행
+- [x] CI에서 예약 API와 reservation-service를 띄워 08·09·10 폴더 실행 (`service-tests.yml`, 테스트 레포와 서비스 레포 push 모두에서 실행)
