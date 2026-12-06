@@ -1315,6 +1315,1031 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "10-Booking-API-Faults",
+      "item": [
+        {
+          "name": "① 시작 전 장애 해제",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"① 시작 전 장애 해제: 204\", () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{relayUrl}}/_relay/fault",
+              "host": [
+                "{{relayUrl}}"
+              ],
+              "path": [
+                "_relay",
+                "fault"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "① 장애 걸기: POST /booking 500",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sentObject = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                  "",
+                  "pm.test(\"① 장애 걸기: POST /booking 500: 200\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"① 장애 걸기: POST /booking 500: 설정된 장애가 보낸 값과 같음\", () => {",
+                  "    pm.expect(pm.response.json()).to.eql(sentObject);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"method\":\"POST\",\"path\":\"/booking\",\"type\":\"status\",\"status\":500}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{relayUrl}}/_relay/fault",
+              "host": [
+                "{{relayUrl}}"
+              ],
+              "path": [
+                "_relay",
+                "fault"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "① 예약 요청 → 502 BOOKING_API_ERROR",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 실행마다 고유한 lastName (지연 케이스에서 예약 API에 남은 예약을 찾는 데 씀)",
+                  "const lastName = `Fault${Date.now()}`;",
+                  "pm.variables.set(\"faultLastName\", lastName);",
+                  "pm.variables.set(\"requestBody\", JSON.stringify({",
+                  "  guest: { firstName: \"InWon\", lastName },",
+                  "  stay: { checkIn: \"2026-12-01\", checkOut: \"2026-12-03\" },",
+                  "  price: 50000,",
+                  "  deposit: true,",
+                  "  request: \"Breakfast\"",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 502;",
+                  "const expectedObject = {\"error\":\"BOOKING_API_ERROR\",\"upstreamStatus\":500};",
+                  "const code = pm.response.code;",
+                  "",
+                  "pm.test(\"① 예약 API 500: 상태 코드 502\", () => {",
+                  "  pm.expect(code, `기대 502, 실제 ${code} (응답: ${pm.response.text()})`).to.eql(expectedStatus);",
+                  "});",
+                  "",
+                  "pm.test(\"① 예약 API 500: 응답 body {error:BOOKING_API_ERROR,upstreamStatus:500}\", () => {",
+                  "  let res;",
+                  "  try { res = pm.response.json(); } catch (e) { res = undefined; }",
+                  "  pm.expect(res, `응답: ${pm.response.text()}`).to.eql(expectedObject);",
+                  "});",
+                  "",
+                  "// 장애가 걸리지 않아 예약이 생긴 경우: 다음 요청용 값으로 쓰지 않고, 직접 정리할 수 있도록 남김",
+                  "if (code === 201) {",
+                  "  console.log(\"장애가 적용되지 않아 예약이 생성됨. 직접 정리 필요:\", pm.response.text());",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{requestBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{caseServiceUrl}}/reservations",
+              "host": [
+                "{{caseServiceUrl}}"
+              ],
+              "path": [
+                "reservations"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "① 장애 해제",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"① 장애 해제: 204\", () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{relayUrl}}/_relay/fault",
+              "host": [
+                "{{relayUrl}}"
+              ],
+              "path": [
+                "_relay",
+                "fault"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "② 시작 전 장애 해제",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"② 시작 전 장애 해제: 204\", () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{relayUrl}}/_relay/fault",
+              "host": [
+                "{{relayUrl}}"
+              ],
+              "path": [
+                "_relay",
+                "fault"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "② 장애 걸기: POST /booking 연결 끊김",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sentObject = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                  "",
+                  "pm.test(\"② 장애 걸기: POST /booking 연결 끊김: 200\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"② 장애 걸기: POST /booking 연결 끊김: 설정된 장애가 보낸 값과 같음\", () => {",
+                  "    pm.expect(pm.response.json()).to.eql(sentObject);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"method\":\"POST\",\"path\":\"/booking\",\"type\":\"disconnect\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{relayUrl}}/_relay/fault",
+              "host": [
+                "{{relayUrl}}"
+              ],
+              "path": [
+                "_relay",
+                "fault"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "② 예약 요청 → 503 BOOKING_API_UNAVAILABLE",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 실행마다 고유한 lastName (지연 케이스에서 예약 API에 남은 예약을 찾는 데 씀)",
+                  "const lastName = `Fault${Date.now()}`;",
+                  "pm.variables.set(\"faultLastName\", lastName);",
+                  "pm.variables.set(\"requestBody\", JSON.stringify({",
+                  "  guest: { firstName: \"InWon\", lastName },",
+                  "  stay: { checkIn: \"2026-12-01\", checkOut: \"2026-12-03\" },",
+                  "  price: 50000,",
+                  "  deposit: true,",
+                  "  request: \"Breakfast\"",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 503;",
+                  "const expectedObject = {\"error\":\"BOOKING_API_UNAVAILABLE\"};",
+                  "const code = pm.response.code;",
+                  "",
+                  "pm.test(\"② 예약 API 연결 끊김: 상태 코드 503\", () => {",
+                  "  pm.expect(code, `기대 503, 실제 ${code} (응답: ${pm.response.text()})`).to.eql(expectedStatus);",
+                  "});",
+                  "",
+                  "pm.test(\"② 예약 API 연결 끊김: 응답 body {error:BOOKING_API_UNAVAILABLE}\", () => {",
+                  "  let res;",
+                  "  try { res = pm.response.json(); } catch (e) { res = undefined; }",
+                  "  pm.expect(res, `응답: ${pm.response.text()}`).to.eql(expectedObject);",
+                  "});",
+                  "",
+                  "// 상태 코드만으로는 끊김인지 알 수 없으므로, 제한 시간(1초)을 기다리지 않고 바로 실패했는지 확인",
+                  "pm.test(`② 예약 API 연결 끊김: 응답 시간 ${pm.response.responseTime}ms < 1000ms (시간 초과가 아님)`, () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "// 장애가 걸리지 않아 예약이 생긴 경우: 다음 요청용 값으로 쓰지 않고, 직접 정리할 수 있도록 남김",
+                  "if (code === 201) {",
+                  "  console.log(\"장애가 적용되지 않아 예약이 생성됨. 직접 정리 필요:\", pm.response.text());",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{requestBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{caseServiceUrl}}/reservations",
+              "host": [
+                "{{caseServiceUrl}}"
+              ],
+              "path": [
+                "reservations"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "② 장애 해제",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"② 장애 해제: 204\", () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{relayUrl}}/_relay/fault",
+              "host": [
+                "{{relayUrl}}"
+              ],
+              "path": [
+                "_relay",
+                "fault"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "③ 시작 전 장애 해제",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"③ 시작 전 장애 해제: 204\", () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{relayUrl}}/_relay/fault",
+              "host": [
+                "{{relayUrl}}"
+              ],
+              "path": [
+                "_relay",
+                "fault"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "③ 장애 걸기: POST /booking 1500ms 지연",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sentObject = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                  "",
+                  "pm.test(\"③ 장애 걸기: POST /booking 1500ms 지연: 200\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"③ 장애 걸기: POST /booking 1500ms 지연: 설정된 장애가 보낸 값과 같음\", () => {",
+                  "    pm.expect(pm.response.json()).to.eql(sentObject);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"method\":\"POST\",\"path\":\"/booking\",\"type\":\"delay\",\"ms\":1500}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{relayUrl}}/_relay/fault",
+              "host": [
+                "{{relayUrl}}"
+              ],
+              "path": [
+                "_relay",
+                "fault"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "③ 예약 요청 → 504 BOOKING_API_TIMEOUT",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 실행마다 고유한 lastName (지연 케이스에서 예약 API에 남은 예약을 찾는 데 씀)",
+                  "const lastName = `Fault${Date.now()}`;",
+                  "pm.variables.set(\"faultLastName\", lastName);",
+                  "pm.variables.set(\"requestBody\", JSON.stringify({",
+                  "  guest: { firstName: \"InWon\", lastName },",
+                  "  stay: { checkIn: \"2026-12-01\", checkOut: \"2026-12-03\" },",
+                  "  price: 50000,",
+                  "  deposit: true,",
+                  "  request: \"Breakfast\"",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 504;",
+                  "const expectedObject = {\"error\":\"BOOKING_API_TIMEOUT\"};",
+                  "const code = pm.response.code;",
+                  "",
+                  "pm.test(\"③ 예약 API 지연: 상태 코드 504\", () => {",
+                  "  pm.expect(code, `기대 504, 실제 ${code} (응답: ${pm.response.text()})`).to.eql(expectedStatus);",
+                  "});",
+                  "",
+                  "pm.test(\"③ 예약 API 지연: 응답 body {error:BOOKING_API_TIMEOUT}\", () => {",
+                  "  let res;",
+                  "  try { res = pm.response.json(); } catch (e) { res = undefined; }",
+                  "  pm.expect(res, `응답: ${pm.response.text()}`).to.eql(expectedObject);",
+                  "});",
+                  "",
+                  "// 상태 코드만으로는 지연 때문인지 알 수 없으므로, 제한 시간(1초)까지 기다렸는지 확인",
+                  "pm.test(`③ 예약 API 지연: 응답 시간 ${pm.response.responseTime}ms >= 1000ms (제한 시간까지 기다림)`, () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.at.least(1000);",
+                  "});",
+                  "",
+                  "// 장애가 걸리지 않아 예약이 생긴 경우: 다음 요청용 값으로 쓰지 않고, 직접 정리할 수 있도록 남김",
+                  "if (code === 201) {",
+                  "  console.log(\"장애가 적용되지 않아 예약이 생성됨. 직접 정리 필요:\", pm.response.text());",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{requestBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{caseServiceUrl}}/reservations",
+              "host": [
+                "{{caseServiceUrl}}"
+              ],
+              "path": [
+                "reservations"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "③ 장애 해제",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"③ 장애 해제: 204\", () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{relayUrl}}/_relay/fault",
+              "host": [
+                "{{relayUrl}}"
+              ],
+              "path": [
+                "_relay",
+                "fault"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "③ 지연된 호출 확인",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 중계 서버는 1.5초 뒤 예약 API로 전달한다. 서비스는 1초에 포기했으므로 전달이 끝날 때까지 기다린 뒤 조회",
+                  "setTimeout(() => {}, 1000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"③ 지연된 호출 확인: 200\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// 판정하지 않고 기록만 남김: 서비스는 504로 응답했지만, 지연된 호출은 예약 API에 전달되어 예약이 생겼는지",
+                  "if (pm.response.code === 200) {",
+                  "  const lastName = pm.variables.get(\"faultLastName\");",
+                  "  const delayed = pm.response.json().filter((c) => c.fault === \"delay\" && c.body && c.body.lastname === lastName);",
+                  "  console.log(`지연된 호출 ${delayed.length}건:`, JSON.stringify(delayed.map(({ method, path, status, ms }) => ({ method, path, status, ms }))));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{relayUrl}}/_relay/calls",
+              "host": [
+                "{{relayUrl}}"
+              ],
+              "path": [
+                "_relay",
+                "calls"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "③ 남은 예약 찾기",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"③ 남은 예약 찾기: 200\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// 판정하지 않고 기록만 남김. 찾은 예약은 다음 요청에서 정리",
+                  "const found = pm.response.code === 200 ? pm.response.json() : [];",
+                  "console.log(`504 응답 뒤 예약 API에 남은 예약 ${found.length}건:`, JSON.stringify(found));",
+                  "if (found.length > 1) console.log(\"2건 이상: 첫 건만 정리됨. 나머지는 직접 정리 필요\");",
+                  "",
+                  "if (found.length > 0) {",
+                  "  pm.variables.set(\"reservationId\", found[0].bookingid);",
+                  "} else {",
+                  "  pm.variables.unset(\"reservationId\");",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/booking?firstname=InWon&lastname={{faultLastName}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "booking"
+              ],
+              "query": [
+                {
+                  "key": "firstname",
+                  "value": "InWon"
+                },
+                {
+                  "key": "lastname",
+                  "value": "{{faultLastName}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "③ 남은 예약 정리",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"reservationId\")) {",
+                  "  console.log(\"reservationId가 없어 건너뜀 (앞 단계 실패)\");",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"③ 남은 예약 정리: 204\", () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});",
+                  "pm.variables.unset(\"reservationId\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{caseServiceUrl}}/reservations/{{reservationId}}",
+              "host": [
+                "{{caseServiceUrl}}"
+              ],
+              "path": [
+                "reservations",
+                "{{reservationId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "④ 시작 전 장애 해제",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"④ 시작 전 장애 해제: 204\", () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{relayUrl}}/_relay/fault",
+              "host": [
+                "{{relayUrl}}"
+              ],
+              "path": [
+                "_relay",
+                "fault"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "④ 정상 예약 생성",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 실행마다 고유한 lastName (지연 케이스에서 예약 API에 남은 예약을 찾는 데 씀)",
+                  "const lastName = `Fault${Date.now()}`;",
+                  "pm.variables.set(\"faultLastName\", lastName);",
+                  "pm.variables.set(\"requestBody\", JSON.stringify({",
+                  "  guest: { firstName: \"InWon\", lastName },",
+                  "  stay: { checkIn: \"2026-12-01\", checkOut: \"2026-12-03\" },",
+                  "  price: 50000,",
+                  "  deposit: true,",
+                  "  request: \"Breakfast\"",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"④ 정상 예약 생성: 201\", () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test(\"[Schema] ④ 정상 예약 생성: 예약 생성 응답 구조\", () => {",
+                  "    pm.response.to.have.jsonSchema(JSON.parse(pm.variables.get(\"schema.reservation\")));",
+                  "  });",
+                  "  pm.variables.set(\"reservationId\", pm.response.json().reservationId);",
+                  "} else {",
+                  "  pm.variables.unset(\"reservationId\");",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{requestBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{caseServiceUrl}}/reservations",
+              "host": [
+                "{{caseServiceUrl}}"
+              ],
+              "path": [
+                "reservations"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "④ 장애 걸기: POST /auth 500",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sentObject = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                  "",
+                  "pm.test(\"④ 장애 걸기: POST /auth 500: 200\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"④ 장애 걸기: POST /auth 500: 설정된 장애가 보낸 값과 같음\", () => {",
+                  "    pm.expect(pm.response.json()).to.eql(sentObject);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"method\":\"POST\",\"path\":\"/auth\",\"type\":\"status\",\"status\":500}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{relayUrl}}/_relay/fault",
+              "host": [
+                "{{relayUrl}}"
+              ],
+              "path": [
+                "_relay",
+                "fault"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "④ 삭제 요청 → 502 BOOKING_API_AUTH_FAILED",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"reservationId\")) {",
+                  "  console.log(\"reservationId가 없어 건너뜀 (앞 단계 실패)\");",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 502;",
+                  "const expectedObject = {\"error\":\"BOOKING_API_AUTH_FAILED\",\"upstreamStatus\":500};",
+                  "const code = pm.response.code;",
+                  "",
+                  "pm.test(\"④ 예약 API 인증 500: 상태 코드 502\", () => {",
+                  "  pm.expect(code, `기대 502, 실제 ${code} (응답: ${pm.response.text()})`).to.eql(expectedStatus);",
+                  "});",
+                  "",
+                  "pm.test(\"④ 예약 API 인증 500: 응답 body {error:BOOKING_API_AUTH_FAILED,upstreamStatus:500}\", () => {",
+                  "  let res;",
+                  "  try { res = pm.response.json(); } catch (e) { res = undefined; }",
+                  "  pm.expect(res, `응답: ${pm.response.text()}`).to.eql(expectedObject);",
+                  "});",
+                  "",
+                  "// 장애가 걸리지 않아 삭제된 경우: 정리할 예약이 없음",
+                  "if (code === 204) pm.variables.unset(\"reservationId\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{caseServiceUrl}}/reservations/{{reservationId}}",
+              "host": [
+                "{{caseServiceUrl}}"
+              ],
+              "path": [
+                "reservations",
+                "{{reservationId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "④ 장애 해제",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"④ 장애 해제: 204\", () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{relayUrl}}/_relay/fault",
+              "host": [
+                "{{relayUrl}}"
+              ],
+              "path": [
+                "_relay",
+                "fault"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "④ 예약 정리",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"reservationId\")) {",
+                  "  console.log(\"reservationId가 없어 건너뜀 (앞 단계 실패)\");",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"④ 예약 정리: 204\", () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});",
+                  "pm.variables.unset(\"reservationId\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{caseServiceUrl}}/reservations/{{reservationId}}",
+              "host": [
+                "{{caseServiceUrl}}"
+              ],
+              "path": [
+                "reservations",
+                "{{reservationId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "event": [

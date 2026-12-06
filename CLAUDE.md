@@ -17,10 +17,10 @@
 | --- | --- | --- |
 | `collections/Restful-booker.postman_collection.json` | 요청, 테스트 스크립트, 컬렉션 레벨 스키마 | Postman에서 수정 후 Export, 또는 파일 직접 수정 후 Postman에 Import |
 | `env/restful-booker.postman_environment.json` | 공용 서버용 (01~07) | |
-| `env/restful-booker-local.postman_environment.json` | 로컬 구성용 (08, 09): baseUrl 3001, serviceUrl 3002, relayUrl 3101, caseServiceUrl 3102 | |
+| `env/restful-booker-local.postman_environment.json` | 로컬 구성용 (08, 09, 10): baseUrl 3001, serviceUrl 3002, relayUrl 3101, caseServiceUrl 3102 | |
 | `data/*.json` | 케이스 원본 (id, case, purpose, expectedStatus, knownIssue, note, body), 결함 목록, regression 알려진 결함 태그 | 직접 수정 |
 | `data/service-cases.json` | 09 케이스 원본. 위 필드에 `expectedField`, `rawBody`, `expectedBody` 추가 | 직접 수정 |
-| `mocks/booking-relay.js` | 09용 중계 서버. 호출을 기록하면서 예약 API로 그대로 전달 (`/_relay/calls` 조회·초기화) | |
+| `mocks/booking-relay.js` | 09·10용 중계 서버. 호출을 기록하면서 예약 API로 전달 (`/_relay/calls` 조회·초기화), 10용 장애 걸기·해제 (`PUT`·`DELETE /_relay/fault`) | |
 | `scripts/check-known-issues.js` | Newman JSON 리포트를 known issue와 비교해 분류, 실패는 재실행 | |
 | `scripts/build-testcase-doc.js` | 데이터 파일 + 결함 목록 + JSON 리포트로 xlsx 생성 | |
 | `docs/*.xlsx` | 생성물. **손으로 고치지 않음** | `npm run docs:testcase` |
@@ -36,15 +36,16 @@ npm run test:data            # 06 + data/booking-cases.json
 npm run test:data-patch      # 07 + data/patch-cases.json
 npm run test:service         # 08, 로컬 구성 (예약 API와 reservation-service를 먼저 실행)
 npm run test:service-cases   # 09 + data/service-cases.json (예약 API, 중계 서버, 케이스용 서비스를 먼저 실행)
+npm run test:service-faults   # 10, 예약 API 장애 4케이스 (09와 같은 구성, 케이스용 서비스는 제한 시간 1초)
 npm run relay                # 중계 서버 3101 → 3001
 npm run docs:testcase        # 테스트 케이스 문서 생성 (test:data, test:data-patch 실행 후)
 ```
 
-- 09용 케이스 서비스: `cd ~/Desktop/reservation-service && PORT=3102 BOOKING_API_URL=http://localhost:3101 npm start`. 실행할 때 붙인 환경변수가 `.env`보다 우선하므로 서비스 코드와 `.env`는 바꾸지 않습니다.
+- 09·10용 케이스 서비스: `cd ~/Desktop/reservation-service && PORT=3102 BOOKING_API_URL=http://localhost:3101 BOOKING_API_TIMEOUT_MS=1000 npm start`. 제한 시간 1초는 10 ③의 지연(1.5초)이 넘게 하기 위한 값이며, 09도 이 설정으로 통과합니다. 실행할 때 붙인 환경변수가 `.env`보다 우선하므로 서비스 코드와 `.env`는 바꾸지 않습니다.
 
 - Newman은 전역 설치하지 않습니다. `npx newman` 또는 `npm run`으로 실행합니다.
 - 대상 서버를 한 번만 바꿀 때: `npx newman run ... --env-var baseUrl=http://localhost:3001`. `npm run test:xxx -- --env-var ...`는 쓰지 않습니다. 모든 스크립트가 `newman ... && node scripts/check-known-issues.js ...` 형태라 `--` 뒤의 값이 Newman이 아니라 node 명령에 붙습니다.
-- CI(GitHub Actions)는 smoke, regression, data, data-patch를 공용 서버로 실행합니다. 08·09는 로컬 서버가 여러 개 필요해서 CI에 없습니다.
+- CI(GitHub Actions)는 smoke, regression, data, data-patch를 공용 서버로 실행합니다. 08~10은 로컬 서버가 여러 개 필요해서 CI에 없습니다.
 
 ## 반드시 지킬 것
 
@@ -114,7 +115,7 @@ Postman 계정에 예전 컬렉션이 동기화돼 있으면, Export한 파일�
 - "호출하지 않았다"는 고유값 검색이 아니라 중계 기록 0건으로 확인합니다. 이름 필드가 없는 케이스도 같은 방법으로 확인하기 위해서입니다. 데이터 첫 행(SVC-CASE-001, 기록 1건)이 기록 방식이 동작한다는 대조군이므로 맨 앞에 둡니다.
 - 기대값의 근거는 reservation-service README의 "검증 규칙"과 "오류 응답"입니다. 서비스는 규칙을 위에서부터 확인해 처음 걸린 오류 하나만 알려 주므로 `expectedField`도 그 순서로 정합니다. 상위 객체(`guest`, `stay`)가 없으면 첫 하위 필드에서 걸립니다.
 - `expectedField`가 없는 400 행은 응답에 `field`가 없어야 합니다(JSON 아님 = `INVALID_JSON`). 오류 종류(`error`) 칸은 두지 않기로 했습니다(작성자 결정).
-- 요청 형식 케이스의 기대값(작성자 결정, 명세를 구현에 맞춤): JSON 문법 오류는 400 `INVALID_JSON`(field 없음), body 없음은 400 `VALIDATION_ERROR` + field `body`, JSON 배열(`[]`)은 400 `VALIDATION_ERROR` + 첫 필드 `guest.firstName`. 400으로 거절하면 정상입니다.
+- 요청 형식 케이스의 기대값(작성자 결정, 명세를 구현에 맞춤): JSON 문법 오류는 400 `INVALID_JSON`(field 없음), body 없음·`null`·객체가 아닌 JSON 값(문자열·숫자·boolean)은 400 `VALIDATION_ERROR` + field `body`, JSON 배열(`[]`)은 400 `VALIDATION_ERROR` + 첫 필드 `guest.firstName`. 400으로 거절하면 정상입니다.
 - 이름 규칙은 공백 없는 비어 있지 않은 문자열입니다(작성자 결정). `guest.firstName`, `guest.lastName`에 앞뒤·중간 공백이나 탭이 있으면 400(`VALIDATION_ERROR`, 해당 field)이 기대값입니다. 공백이 들어간 실제 이름(`"In Won"`, `"Van Dyke"`)도 거절되는 것을 알고 정한 정책입니다.
   - 이력: 처음에는 앞뒤 공백을 Restful-booker가 제거해 저장하는 것을 정상으로 봤다가(`expectedBody`로 공백 제거 값을 기대), 이름에 공백을 허용하지 않기로 바꿨습니다.
   - 해당 7행(SVC-CASE-019, 052~057)은 서비스가 공백 있는 이름을 받아 주던 결함 S-1(심각도 중)로 관리했고, 서비스 수정 후 `knownIssue`를 지우고 S-1을 Fixed로 바꿨습니다. 지금은 일반 케이스로 회귀를 감시합니다.
@@ -122,6 +123,16 @@ Postman 계정에 예전 컬렉션이 동기화돼 있으면, Export한 파일�
 - `rawBody`가 있는 행은 body를 글자 그대로 보냅니다(JSON 아님, body 없음). 없으면 `body`를 `JSON.stringify`합니다.
 - 서비스 결함 ID는 `S-n`을 씁니다. S-1(이름 공백 불허 미검증)은 Fixed이고, 현재 열린 서비스 결함은 없습니다. 고쳐진 결함도 `defects.json`에서 지우지 않고 status만 바꿔 이력으로 남깁니다.
 
+### 10 예약 API 장애
+
+- 구성은 09와 같고, 중계 서버에 장애를 걸어 서비스의 5xx 응답을 확인합니다. 판정은 서비스의 상태 코드와 응답 body 전체입니다(08처럼 태그 방식, 데이터 파일 없음).
+- 장애 종류: `status`(지정 상태 코드로 정상 응답, 예약 API로 넘기지 않음), `disconnect`(응답 없이 소켓 닫음, 넘기지 않음), `delay`(연결 유지한 채 대기 후 넘김). method와 path가 정확히 같은 호출에만 걸리고, 걸린 호출도 기록에 `fault`와 함께 남습니다.
+- 케이스마다: 시작 전 장애 해제 → 장애 걸기 → 서비스 요청(판정) → 장애 해제. 이전 케이스의 장애가 남지 않게 항상 해제로 시작합니다.
+- 503(끊김)은 응답 시간 < 1000ms, 504(지연)는 ≥ 1000ms도 확인합니다. 상태 코드만으로는 의도한 장애인지 알 수 없기 때문입니다.
+- ④ `BOOKING_API_AUTH_FAILED`는 서비스 README 표에 없는 `upstreamStatus: 500`까지 비교합니다(작성자 결정).
+- ③ 지연은 504 뒤에도 예약 API에 예약이 생깁니다. 명세에 없는 동작이라 결함이 아니라 관찰 사항으로 두고, 지연된 호출 확인·남은 예약 찾기(고유 lastName)·정리 요청은 판정하지 않고 기록과 정리만 합니다(작성자 결정).
+- 확인하지 않은 오류 응답(예약 API의 503 응답, 200 + HTML, 토큰 없는 인증 응답, 조회·삭제 호출의 장애)은 README 10 섹션에 표로 둡니다.
+
 ## 진행 상황
 
-README의 "향후 계획"이 기준입니다. 08 ①②③④와 09 서비스 케이스(57행)는 완료했습니다. 다음은 중계 서버를 이용한 예약 API 오류 처리(502·503·504) 테스트와 CI 실행입니다.
+README의 "향후 계획"이 기준입니다. 08 ①②③④, 09 서비스 케이스(60행), 10 예약 API 장애(4케이스)는 완료했습니다. 다음은 CI 실행이고, 10에서 확인하지 않은 오류 응답(README 10 섹션 표)은 필요하면 케이스를 추가합니다.

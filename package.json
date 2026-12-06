@@ -12,6 +12,7 @@
     "docs:testcase": "node scripts/build-testcase-doc.js",
     "test:service": "newman run collections/Restful-booker.postman_collection.json -e env/restful-booker-local.postman_environment.json --folder 08-Service-Chain -r cli,htmlextra,json --reporter-htmlextra-export reports/service.html --reporter-htmlextra-logs --reporter-json-export reports/service.json --suppress-exit-code && node scripts/check-known-issues.js --report reports/service.json",
     "test:service-cases": "newman run collections/Restful-booker.postman_collection.json -e env/restful-booker-local.postman_environment.json --folder 09-Service-Cases -d data/service-cases.json -r cli,htmlextra,json --reporter-htmlextra-export reports/service-cases.html --reporter-htmlextra-logs --reporter-json-export reports/service-cases.json --suppress-exit-code && node scripts/check-known-issues.js --report reports/service-cases.json --data data/service-cases.json --targets \"서비스 예약 요청,호출 기록 확인,예약 API 교차 검증\"",
+    "test:service-faults": "newman run collections/Restful-booker.postman_collection.json -e env/restful-booker-local.postman_environment.json --folder 10-Booking-API-Faults -r cli,htmlextra,json --reporter-htmlextra-export reports/service-faults.html --reporter-htmlextra-logs --reporter-json-export reports/service-faults.json --suppress-exit-code && node scripts/check-known-issues.js --report reports/service-faults.json",
     "relay": "node mocks/booking-relay.js --port 3101 --target http://localhost:3001"
   },
   "keywords": [],

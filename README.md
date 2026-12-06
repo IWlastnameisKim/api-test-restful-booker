@@ -40,14 +40,14 @@ api-test-restful-booker/
  ├─ data/                                        # 케이스 원본 (id, case, purpose, expectedStatus, knownIssue, note, body)
  │   ├─ booking-cases.json                       # POST 데이터 기반 테스트 입력값 (16행)
  │   ├─ patch-cases.json                         # PATCH 데이터 기반 테스트 입력값 (37행)
- │   ├─ service-cases.json                       # reservation-service 입력 검증 케이스 (57행, 09 폴더용)
+ │   ├─ service-cases.json                       # reservation-service 입력 검증 케이스 (60행, 09 폴더용)
  │   ├─ regression-known-issues.json             # regression의 알려진 결함 태그 목록
  │   └─ defects.json                             # 결함 목록 (테스트 케이스 문서의 결함목록 시트 원본)
  ├─ env/
  │   ├─ restful-booker.postman_environment.json  # 공용 서버: baseUrl, username, password, token, bookingid
- │   └─ restful-booker-local.postman_environment.json  # 로컬 구성: baseUrl(3001), serviceUrl(3002), relayUrl(3101), caseServiceUrl(3102) (08·09 폴더용)
+ │   └─ restful-booker-local.postman_environment.json  # 로컬 구성: baseUrl(3001), serviceUrl(3002), relayUrl(3101), caseServiceUrl(3102) (08·09·10 폴더용)
  ├─ mocks/
- │   └─ booking-relay.js                         # 예약 API 중계 서버: 호출을 기록하면서 예약 API로 그대로 전달 (09 폴더용)
+ │   └─ booking-relay.js                         # 예약 API 중계 서버: 호출을 기록하면서 예약 API로 전달, 장애 걸기 (09·10 폴더용)
  ├─ docs/
  │   └─ Restful-booker_API_테스트케이스.xlsx       # 테스트 케이스 문서 (템플릿 + 데이터셋, 현황, 결함목록)
  ├─ scripts/
@@ -73,6 +73,7 @@ api-test-restful-booker/
 | 07-Data-Driven-Patch | 데이터 기반 테스트 | 토큰 발급 → 예약 생성 → `PATCH` → 재조회 → 삭제 5개 요청을 `data/patch-cases.json`의 행 수만큼 반복 |
 | 08-Service-Chain | 서버 간 통신 테스트 | [reservation-service](https://github.com/IWlastnameisKim/reservation-service)를 호출하고, 서비스가 예약 API에 값을 제대로 전달했는지 예약 API를 직접 조회해 필드 매핑대로 확인 |
 | 09-Service-Cases | 서비스 입력 검증 데이터 기반 테스트 | 기록 초기화 → 서비스 예약 요청 → 호출 기록 확인 → 교차 검증 → 정리 5개 요청을 `data/service-cases.json`의 행 수만큼 반복. 거절(400)이면 예약 API 호출 0건, 생성(201)이면 1건과 저장값을 확인 |
+| 10-Booking-API-Faults | 예약 API 장애 테스트 | 중계 서버로 예약 API 장애(500 응답, 연결 끊김, 지연)를 걸고 서비스가 502·503·504로 응답하는지 확인. 4케이스, 데이터 파일 없음 |
 
 ### 실행 그룹
 
@@ -86,6 +87,7 @@ api-test-restful-booker/
 | data-patch | 07-Data-Driven-Patch + `data/patch-cases.json` | 부분 수정 입력값 검증과 저장 결과 확인 | 새 실패만 파이프라인 실패 (알려진 결함은 기록) |
 | service | 08-Service-Chain | 서버 간 통신 정상 흐름 (로컬 구성) | 새 실패가 있으면 실패. CI 미포함 |
 | service-cases | 09-Service-Cases + `data/service-cases.json` | 서비스 입력 검증과 예약 API 호출 여부 (로컬 구성 + 중계 서버) | 새 실패만 실패 (알려진 결함은 기록). CI 미포함 |
+| service-faults | 10-Booking-API-Faults | 예약 API 장애 시 서비스의 오류 응답 (로컬 구성 + 중계 서버, 서비스 제한 시간 1초) | 새 실패가 있으면 실패. CI 미포함 |
 
 ## 데이터 기반 테스트: 예약 생성 (06)
 
@@ -319,7 +321,7 @@ reservation-service의 입력 검증을 06·07과 같은 데이터 기반 구조
 - 오류 종류(`error`) 칸은 두지 않았습니다. 상태 코드와 `field`의 유무로 `VALIDATION_ERROR`와 `INVALID_JSON`이 구분됩니다.
 - `lastName`을 `Case001`~처럼 케이스마다 다르게 두어, 예약 API에 저장된 예약이 어느 케이스에서 생겼는지 추적합니다.
 
-### 케이스 (57행)
+### 케이스 (60행)
 
 기대값의 근거는 reservation-service README의 "검증 규칙"과 "오류 응답"입니다.
 
@@ -334,13 +336,13 @@ reservation-service의 입력 검증을 06·07과 같은 데이터 기반 구조
 | deposit | 5 | `false` 201, `"true"`·`"false"`·`0`·`null` 400 | 201 / 400 |
 | request | 3 | 빈 문자열 201, 숫자·`null` 400 (누락은 201) | 201 / 400 |
 | 검증 순서 | 1 | price와 deposit이 함께 틀리면 앞인 `price`만 알려 줌 | 400 |
-| 요청 형식 | 4 | JSON 아님 `INVALID_JSON`(field 없음), body 없음·body `null` `VALIDATION_ERROR` + field `body`, JSON 배열 `guest.firstName` | 400 |
+| 요청 형식 | 7 | JSON 아님 `INVALID_JSON`(field 없음), body 없음·body `null`·객체가 아닌 JSON 값(문자열 `"InWon"`·숫자 `0`·boolean `true`) `VALIDATION_ERROR` + field `body`, JSON 배열 `guest.firstName` | 400 |
 
 - 누락, 빈 값(`""`), `null`은 별개 케이스로 둡니다. 서비스 안에서 다른 조건으로 걸릴 수 있기 때문입니다. 필수 필드 8개와 선택 필드 `request`, body 전체에 각각 `null` 케이스를 둡니다.
 - 선택 필드 `request`는 누락하면 201이지만 `null`은 400입니다. 명세의 "있으면 문자열"에서 `null`은 있는 값으로 보기 때문입니다.
 - 이름 규칙은 **공백 없는 비어 있지 않은 문자열**입니다. 공백의 위치(앞, 뒤, 앞뒤, 중간)와 종류(스페이스, 탭)를 나눠 각각 거절되는지 확인합니다. 공백만 있는 이름(SVC-CASE-014)도 같은 규칙으로 거절됩니다.
 
-명세에 없던 두 동작은 실행 결과를 보고 기대값을 정했습니다. reservation-service README에도 같은 내용을 보완할 예정입니다.
+명세에 없던 두 동작은 실행 결과를 보고 기대값을 정했습니다. reservation-service README의 "오류 응답"에도 같은 내용을 보완했습니다.
 
 | 케이스 | 동작 | 결정 |
 | --- | --- | --- |
@@ -367,10 +369,96 @@ cd ~/Desktop/restful-booker && npm start
 npm run relay
 
 # 터미널 3: 케이스용 reservation-service (3102 → 중계 서버)
-cd ~/Desktop/reservation-service && PORT=3102 BOOKING_API_URL=http://localhost:3101 npm start
+cd ~/Desktop/reservation-service && PORT=3102 BOOKING_API_URL=http://localhost:3101 BOOKING_API_TIMEOUT_MS=1000 npm start
 
 # 터미널 4: 테스트
 npm run test:service-cases
+```
+
+## 예약 API 장애 테스트 (10)
+
+예약 API가 실패하거나 응답하지 않을 때 reservation-service가 [서비스 README "오류 응답"](https://github.com/IWlastnameisKim/reservation-service) 표대로 응답하는지 확인합니다. 판정 기준은 09와 같이 **서비스의 상태 코드와 응답 body**입니다.
+
+### 중계 서버로 장애 만들기
+
+09의 중계 서버(`mocks/booking-relay.js`)에 장애를 걸고 푸는 관리 경로를 더했습니다. 예약 API(Restful-booker)는 그대로 두고, 서비스와 예약 API 사이에서 장애를 만듭니다.
+
+| 경로 | 동작 |
+| --- | --- |
+| `PUT /_relay/fault` | 장애 걸기 (한 번에 하나, 다시 걸면 대체, 해제할 때까지 유지). 200 + 설정된 장애, 잘못된 값이면 400 `INVALID_FAULT` |
+| `DELETE /_relay/fault` | 장애 해제. 걸려 있지 않아도 204 |
+
+```json
+{ "method": "POST", "path": "/booking", "type": "status", "status": 500 }
+{ "method": "POST", "path": "/booking", "type": "disconnect" }
+{ "method": "POST", "path": "/booking", "type": "delay", "ms": 1500 }
+```
+
+| 종류 | 중계 서버 동작 | 예약 API로 전달 | 서비스가 겪는 것 |
+| --- | --- | --- | --- |
+| `status` | 정상적인 HTTP 응답을 상태만 지정한 코드로 보냄 (`text/plain`) | 안 함 | 응답을 받음 → 502 |
+| `disconnect` | 요청을 받은 즉시 HTTP 응답 없이 소켓을 닫음 | 안 함 | 연결 오류 → 503 |
+| `delay` | 연결을 유지한 채 지정 시간 동안 아무것도 보내지 않은 뒤 전달 | 지연 후 함 | 제한 시간 초과 → 504 |
+
+- method와 path(쿼리 제외)가 정확히 같은 호출에만 걸립니다. 예를 들어 `POST /auth`에 건 장애는 `POST /booking`에 영향이 없습니다.
+- 장애가 걸린 호출도 기록에 남습니다. 기록에 `fault`(걸린 장애 종류, 없으면 `null`)가 추가됐고, `status`는 실제로 돌려준 값입니다(끊김은 `null`).
+
+### 케이스 (4개, 요청 21개)
+
+케이스가 4개라 데이터 파일 없이 요청을 나열합니다. 모든 케이스는 **장애 해제로 시작**해 이전 케이스의 장애가 남지 않게 하고, 장애 해제로 끝납니다.
+
+| # | 서비스 요청 | 장애 | 기대 | 판정 보조 |
+| --- | --- | --- | --- | --- |
+| ① | `POST /reservations` | `POST /booking` 500 | 502 `{"error":"BOOKING_API_ERROR","upstreamStatus":500}` | |
+| ② | `POST /reservations` | `POST /booking` 연결 끊김 | 503 `{"error":"BOOKING_API_UNAVAILABLE"}` | 응답 시간 < 1000ms |
+| ③ | `POST /reservations` | `POST /booking` 1500ms 지연 | 504 `{"error":"BOOKING_API_TIMEOUT"}` | 응답 시간 ≥ 1000ms |
+| ④ | `DELETE /reservations/{id}` | `POST /auth` 500 | 502 `{"error":"BOOKING_API_AUTH_FAILED","upstreamStatus":500}` | |
+
+- **응답 body는 통째로 비교**합니다. 키가 빠지거나 더 있어도 실패입니다.
+- **응답 시간으로 장애 종류 확인**: 503과 504는 상태 코드만으로는 중계 서버가 의도한 장애를 냈는지 알 수 없습니다. 끊김은 제한 시간(1초)을 기다리지 않고 바로 실패해야 하고, 지연은 제한 시간까지 기다려야 합니다.
+- **④ `upstreamStatus`**: 서비스 README 표의 `BOOKING_API_AUTH_FAILED` 행에는 없지만 서비스가 돌려주는 값입니다. 중계 서버가 건 500이 그대로 전달됐다는 근거라 함께 비교합니다(작성자 결정).
+- **④ 순서**: 시작 전 장애 해제 → 정상 예약 생성 → 장애 걸기(`POST /auth` 500) → 삭제 요청(502) → 장애 해제 → 예약 정리(204).
+- 판정은 08처럼 `check-known-issues.js --report`(태그 방식)입니다. 실패는 모두 NEW_FAIL이고, 폴더 전체를 한 번 재실행합니다. 각 케이스가 장애 해제로 시작하므로 재실행해도 안전합니다.
+
+### ③ 관찰: 504를 받아도 예약은 생김
+
+중계 서버는 지연 뒤에 예약 API로 전달하므로, 서비스가 1초에 504로 포기한 뒤 **예약 API에는 예약이 만들어집니다.** 클라이언트는 실패 응답을 받았지만 예약은 있는 상태라, 클라이언트가 다시 시도하면 중복 예약이 생길 수 있습니다.
+
+서비스 명세에 시간 초과 뒤의 처리가 정해져 있지 않아 결함이 아니라 **관찰 사항**으로 둡니다. ③ 끝의 세 요청은 판정하지 않고 기록과 정리만 합니다.
+
+| 요청 | 하는 일 |
+| --- | --- |
+| ③ 지연된 호출 확인 | 1초를 기다린 뒤 중계 기록에서 지연된 호출의 결과를 로그로 남김 (실행 결과: `POST /booking` 1건, 예약 API 응답 200) |
+| ③ 남은 예약 찾기 | 예약 API를 실행마다 고유한 lastName(`Fault${Date.now()}`)으로 검색해 로그로 남김 (실행 결과: 1건) |
+| ③ 남은 예약 정리 | 찾은 예약을 서비스로 삭제 (204) |
+
+### 확인한 것과 확인하지 않은 것
+
+서비스 README "오류 응답" 표의 5xx 행 기준입니다. 400 행은 09, 404 행은 아직 확인하지 않았습니다.
+
+| 상태 | `error` | 10에서 확인 | 확인하지 않음 |
+| --- | --- | --- | --- |
+| 502 | `BOOKING_API_ERROR` | `POST /booking`이 500 | 예약 API의 **503 응답**(서비스의 503으로 바뀌지 않고 502 `upstreamStatus: 503`이 되는지), **200 + HTML**(JSON이 아닌 응답), 조회(`GET /booking/{id}`)·삭제(`DELETE /booking/{id}`)의 실패 응답 |
+| 502 | `BOOKING_API_AUTH_FAILED` | `POST /auth`가 500 | 200이지만 토큰이 없는 응답(Bad credentials) |
+| 503 | `BOOKING_API_UNAVAILABLE` | `POST /booking` 연결 끊김 | 조회·삭제·인증 호출의 연결 끊김 |
+| 504 | `BOOKING_API_TIMEOUT` | `POST /booking` 지연 | 조회·삭제·인증 호출의 지연 |
+
+### 실행
+
+09와 같은 구성입니다. 케이스용 서비스(3102)는 **제한 시간 1초**(`BOOKING_API_TIMEOUT_MS=1000`)로 띄웁니다. ③의 지연(1.5초)이 제한 시간을 넘게 하기 위해서이며, 09도 이 설정으로 그대로 통과합니다.
+
+```bash
+# 터미널 1: 예약 API
+cd ~/Desktop/restful-booker && npm start
+
+# 터미널 2: 중계 서버 (3101 → 3001)
+npm run relay
+
+# 터미널 3: 케이스용 reservation-service (3102 → 중계 서버, 제한 시간 1초)
+cd ~/Desktop/reservation-service && PORT=3102 BOOKING_API_URL=http://localhost:3101 BOOKING_API_TIMEOUT_MS=1000 npm start
+
+# 터미널 4: 테스트
+npm run test:service-faults
 ```
 
 ## 테스트 케이스 문서
@@ -616,6 +704,9 @@ npm run test:service
 
 # 서비스 입력 검증 (예약 API, 중계 서버, 케이스용 reservation-service를 먼저 실행)
 npm run test:service-cases
+
+# 예약 API 장애 시 서비스 오류 응답 (09와 같은 구성, 케이스용 서비스는 제한 시간 1초)
+npm run test:service-faults
 ```
 
 각 스크립트는 `newman run`에 `--folder`로 실행 그룹을 지정하고, 터미널 출력과 HTML 리포트를 함께 생성합니다.
@@ -628,6 +719,7 @@ npm run test:service-cases
 | `test:data-patch` | `reports/data-patch.html`, `reports/data-patch.json` |
 | `test:service` | `reports/service.html`, `reports/service.json` |
 | `test:service-cases` | `reports/service-cases.html`, `reports/service-cases.json` |
+| `test:service-faults` | `reports/service-faults.html`, `reports/service-faults.json` |
 
 모든 스크립트는 Newman 실행 뒤 `check-known-issues.js`로 판정하며, 실패를 재실행하면 `reports/<이름>-retry.html`, `-retry.json`이 추가로 생깁니다.
 
@@ -660,7 +752,8 @@ npm run test:service-cases
 | data | 16 (iterations 16) | 31 | 12 | PASS 6, KNOWN_FAIL 10, NEW_FAIL 0 (POST-007, 015는 스키마 위반 포함) |
 | data-patch | 185 (iterations 37) | 370 | 66 | PASS 13, KNOWN_FAIL 24, NEW_FAIL 0 (스키마 위반 12행 × PATCH·재조회 2곳 포함) |
 | service | 4 | 16 | 0 | 모두 통과 (로컬 구성: 예약 API + reservation-service). ① 3, ② 8, ③ 3, ④ 2 |
-| service-cases | 187 (iterations 57) | 365 | 0 | PASS 57, NEW_FAIL 0. 400 행 48개 모두 예약 API 호출 0건, 201 행 9개 모두 호출 1건 + 교차 검증 (S-1 수정 후) |
+| service-cases | 196 (iterations 60) | 380 | 0 | PASS 60, NEW_FAIL 0. 400 행 51개 모두 예약 API 호출 0건, 201 행 9개 모두 호출 1건 + 교차 검증 |
+| service-faults | 21 | 32 | 0 | 모두 통과. ① 502 `BOOKING_API_ERROR`, ② 503 (5ms), ③ 504 (1006ms, 예약 API에 예약 1건 생김 → 정리), ④ 502 `BOOKING_API_AUTH_FAILED` |
 
 regression의 실패 5건은 모두 **알려진 결함에 대한 회귀 테스트**입니다(Bug-1, 4, 8, 9, 11). 통과하는 7건은 Setup의 토큰 발급·예약 생성과 각 스키마 검증, `[Bug-1] 로그인 실패 시 토큰 없음`, CleanUp의 삭제와 삭제 후 조회입니다.
 결함이 수정되면 해당 테스트가 PASS로 바뀌고, 다시 FAIL이 되면 결함이 재발한 것으로 판단합니다.
@@ -773,7 +866,8 @@ data-patch는 요청·스크립트 오류 없이 37행이 모두 실행됩니다
 - [x] 서버 간 통신 테스트 구성: 테스트 대상 reservation-service(별도 레포), 로컬 구성용 Environment, 서비스 응답 스키마, 생성·교차 검증·조회 요청
 - [x] 08 ② 교차 검증: 필드 매핑 7개를 표 하나로 정의해 비교 로그와 필드별 테스트 생성, 선택 필드(`request`)는 보낸 경우와 안 보낸 경우 모두 확인
 - [x] 08 ③ 고유값 검색으로 생성한 예약 찾기 (포함 여부와 건수), 고유값이 저장되지 않으면 0건인지 확인
-- [x] 09 서비스 케이스 테스트: 필수 값 누락, 경계값·동등 분할, 타입 오류, 요청 형식, 필드별 `null`, 이름 공백 57행을 데이터 기반으로 실행
+- [x] 09 서비스 케이스 테스트: 필수 값 누락, 경계값·동등 분할, 타입 오류, 요청 형식, 필드별 `null`, 이름 공백 60행을 데이터 기반으로 실행
 - [x] 호출을 기록하는 중계 서버(`mocks/booking-relay.js`)로 거절 케이스(400)의 예약 API 미호출 확인 (고유값 검색 대신, 모든 케이스를 같은 방법으로)
-- [ ] 중계 서버로 예약 API 오류 처리(502·503·504) 확인
-- [ ] CI에서 예약 API와 reservation-service를 띄워 08·09 폴더 실행
+- [x] 중계 서버로 예약 API 오류 처리(502·503·504) 확인: 장애 걸기(`/_relay/fault`)로 500 응답, 연결 끊김, 지연 4케이스 (10)
+- [ ] 확인하지 않은 오류 응답: 예약 API의 503 응답, 200 + HTML, 토큰 없는 인증 응답, 조회·삭제 호출의 장애
+- [ ] CI에서 예약 API와 reservation-service를 띄워 08·09·10 폴더 실행

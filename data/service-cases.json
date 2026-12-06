@@ -453,5 +453,32 @@
     "expectedStatus": 400,
     "expectedField": "guest.firstName",
     "body": {"guest": {"firstName": "In\tWon", "lastName": "Case057"}, "stay": {"checkIn": "2026-12-01", "checkOut": "2026-12-03"}, "price": 50000, "deposit": true, "request": "Breakfast"}
+  },
+  {
+    "id": "SVC-CASE-058",
+    "case": "[형식] JSON 문자열 값",
+    "purpose": "객체가 아닌 JSON 값(문자열)이 검증 오류(VALIDATION_ERROR, field body)로 거절되는지 확인",
+    "expectedStatus": 400,
+    "expectedField": "body",
+    "note": "rawBody를 글자 그대로 전송 (body 칸에 두면 JSON.stringify로 따옴표가 한 번 더 붙음)",
+    "rawBody": "\"InWon\""
+  },
+  {
+    "id": "SVC-CASE-059",
+    "case": "[형식] JSON 숫자 값",
+    "purpose": "객체가 아닌 JSON 값(숫자, 경계 0)이 검증 오류(VALIDATION_ERROR, field body)로 거절되는지 확인",
+    "expectedStatus": 400,
+    "expectedField": "body",
+    "note": "rawBody를 글자 그대로 전송",
+    "rawBody": "0"
+  },
+  {
+    "id": "SVC-CASE-060",
+    "case": "[형식] JSON boolean 값",
+    "purpose": "객체가 아닌 JSON 값(boolean)이 검증 오류(VALIDATION_ERROR, field body)로 거절되는지 확인",
+    "expectedStatus": 400,
+    "expectedField": "body",
+    "note": "rawBody를 글자 그대로 전송",
+    "rawBody": "true"
   }
 ]
