@@ -1,12 +1,17 @@
 name: Service Tests (08·09·10)
 
 # 로컬 서버 4개(Restful-booker, reservation-service 2개, 중계 서버)를 띄워 08·09·10 폴더를 실행합니다.
-# 테스트 레포 push·수동 실행, 그리고 reservation-service 레포의 push(workflow_call)로 실행됩니다.
+# 테스트 레포 push·수동 실행(서비스 커밋 선택 가능), 그리고 reservation-service 레포의 push·수동 실행(workflow_call)으로 실행됩니다.
 
 on:
   push:
     branches: [main]
-  workflow_dispatch:
+  workflow_dispatch: # Actions 탭의 Run workflow 버튼
+    inputs:
+      service_ref:
+        description: reservation-service 브랜치·태그·커밋 (기본 main)
+        type: string
+        default: main
   workflow_call:
     inputs:
       service_ref:
@@ -36,7 +41,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: IWlastnameisKim/reservation-service
-          ref: ${{ inputs.service_ref || 'main' }} # push·수동 실행에는 inputs가 없어 main
+          ref: ${{ inputs.service_ref || 'main' }} # 수동 실행·workflow_call은 입력값, push에는 inputs가 없어 main
           path: _servers/reservation-service
 
       - name: Restful-booker 받기 (최신)

@@ -754,17 +754,22 @@ npm run test:service-faults
 
 ```
 테스트 레포 (api-test-restful-booker)                  서비스 레포 (reservation-service)
-  push(main) · 수동 실행                                  push(main)
+  push(main) · 수동 실행                                  push(main) · 수동 실행
         │                                                    │
         ▼                                                    ▼
   service-tests.yml  ◀──── workflow_call ────  service-tests.yml
-  (서비스는 main으로 테스트)                     uses: IWlastnameisKim/api-test-restful-booker/
+  (서비스는 main, 수동 실행은 입력값)            uses: IWlastnameisKim/api-test-restful-booker/
                                                        .github/workflows/service-tests.yml@main
-                                                 with: service_ref = 방금 push한 커밋(github.sha)
+                                                 with: service_ref = push한 커밋 또는 버튼에서 고른
+                                                       브랜치의 최신 커밋(github.sha)
                                                  secrets: inherit
 ```
 
-- **재사용 workflow**: 테스트 레포의 `service-tests.yml`이 `push`(main), `workflow_dispatch`, `workflow_call` 세 가지로 실행됩니다. `workflow_call` 입력 `service_ref`(기본 `main`)로 테스트할 서비스 커밋을 받습니다.
+- **재사용 workflow**: 테스트 레포의 `service-tests.yml`이 `push`(main), `workflow_dispatch`, `workflow_call` 세 가지로 실행됩니다. 입력 `service_ref`(기본 `main`)로 테스트할 서비스 커밋을 받습니다. 수동 실행과 `workflow_call`에서 쓰이고, push에는 입력이 없어 `main`입니다.
+- **버튼으로 실행 (`workflow_dispatch`)**: 두 레포 모두 Actions 탭 → 왼쪽에서 Service Tests 선택 → **Run workflow**로 실행합니다.
+  - 테스트 레포: 입력칸 `service_ref`에 reservation-service의 브랜치·태그·커밋을 넣으면 그 코드로 테스트합니다(기본값 `main`).
+  - 서비스 레포: 입력칸이 없고, 버튼에서 고른 브랜치의 최신 커밋으로 테스트합니다.
+  - `api-test.yml`(01~07)도 테스트 레포 Actions 탭에서 같은 방법으로 실행할 수 있습니다.
 - **테스트 레포 커밋**: 테스트 레포에서 실행되면 그 커밋을, 서비스 레포에서 불리면 `main`을 받습니다. `actions/checkout`의 기본값은 부른 쪽 레포라서 `repository`를 명시했습니다.
 - **Restful-booker는 최신**: `mwinteringham/restful-booker`의 기본 브랜치를 받습니다. 원본이 바뀌면 결과가 달라질 수 있습니다.
 

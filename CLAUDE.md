@@ -47,7 +47,7 @@ npm run docs:testcase        # 테스트 케이스 문서 생성 (test:data, tes
 - 대상 서버를 한 번만 바꿀 때: `npx newman run ... --env-var baseUrl=http://localhost:3001`. `npm run test:xxx -- --env-var ...`는 쓰지 않습니다. 모든 스크립트가 `newman ... && node scripts/check-known-issues.js ...` 형태라 `--` 뒤의 값이 Newman이 아니라 node 명령에 붙습니다.
 - CI(GitHub Actions)
   - `api-test.yml`: smoke, regression, data, data-patch를 공용 서버로 실행합니다.
-  - `service-tests.yml`: 서버 4개(3001, 3002, 3101, 3102)를 띄워 08 → 09 → 10을 실행합니다. 테스트 레포 push·수동 실행과 reservation-service 레포 push(`workflow_call`, `service_ref`에 서비스 커밋)에서 실행됩니다. Secret `BOOKING_API_PASSWORD`는 두 레포 모두에 등록해야 합니다.
+  - `service-tests.yml`: 서버 4개(3001, 3002, 3101, 3102)를 띄워 08 → 09 → 10을 실행합니다. 테스트 레포 push·수동 실행(입력 `service_ref`로 서비스 브랜치·커밋 선택)과 reservation-service 레포 push·수동 실행(`workflow_call`, `service_ref`에 서비스 커밋)에서 실행됩니다. Secret `BOOKING_API_PASSWORD`는 두 레포 모두에 등록해야 합니다.
   - CI에는 `.env`가 없어 서비스는 환경변수를 직접 넣어 `node server.js`로 띄웁니다. 서버 실행 방법을 바꾸면 workflow도 함께 고칩니다.
 
 ## 반드시 지킬 것
